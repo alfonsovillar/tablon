@@ -1,0 +1,95 @@
+// Tablón de casa. Aquí no hay datos: la dirección de la hoja y la clave van en el enlace, detrás de #, y esa parte no se envía a GitHub.
+// Los textos de las tareas se pintan siempre con textContent, nunca como HTML.
+var LOCAL=location.hostname==='127.0.0.1', API='', CLAVE='';
+function entra(t){ var x=/#([A-Za-z0-9_-]{20,200})[.]([0-9a-f]{64})$/.exec(t.trim()); if(!x) return false;
+  API=LOCAL?'/exec':'https://script.google.com/macros/s/'+x[1]+'/exec'; CLAVE=x[2]; return true; }
+function guarda(k,v){ try{ localStorage.setItem(k,v); }catch(_){} }
+function saca(k){ try{ return localStorage.getItem(k)||''; }catch(_){ return ''; } }
+
+function $(i){ return document.getElementById(i); }
+function nuevo(e,clase,texto){ var d=document.createElement(e); if(clase) d.className=clase; if(texto!=null) d.textContent=texto; return d; }
+
+// Todo va a la hoja de uno en uno y en orden. Si algo falla, se deshace lo que quedaba por mandar.
+var cola=[], ocupado=false, releer=false, datos=null;
+function pide(p,bien,mal){ cola.push({p:p,bien:bien,mal:mal}); sigue(); }
+function sigue(){
+  if(ocupado) return;
+  if(!cola.length){ if(releer){ releer=false; lee(); } return; }
+  ocupado=true; var m=cola.shift(), fin=false;
+  function acaba(r,er){ if(fin) return; fin=true; clearTimeout(reloj); ocupado=false;
+    if(r&&r.ok) m.bien(r);
+    else { var t=er||r&&r.error||''; [m].concat(cola.splice(0)).forEach(function(x){ x.mal(t); }); }
+    sigue(); }
+  var reloj=setTimeout(function(){ acaba(null,'La hoja no responde. Mira la conexión e inténtalo otra vez.'); },30000);
+  fetch(API,{method:'POST',body:JSON.stringify(Object.assign({m:CLAVE},m.p))}).then(function(x){ return x.json(); })
+    .then(function(r){ acaba(r); },function(){ acaba(null,'No hay conexión con la hoja. Inténtalo otra vez.'); });
+}
+function lee(){ $('otra').disabled=true;
+  pide({},function(r){ $('otra').disabled=false; pon(r); },function(t){ $('otra').disabled=false; if(!datos) $('listas').textContent=''; $('fallo').textContent=t||'No se pudo leer el tablón.'; $('fallo').hidden=false; }); }
+// Si queda algo por mandar, lo leído ya es viejo: se vuelve a leer al acabar.
+function pon(r){ if(cola.length){ releer=true; return; } datos=r; $('fallo').hidden=true; pinta(); guarda('tablon',JSON.stringify({dia:new Date().toDateString(),clave:CLAVE,datos:r})); }
+
+var quita;
+function avisa(t){ $('aviso').textContent=t; $('aviso').hidden=false; clearTimeout(quita); quita=setTimeout(function(){ $('aviso').hidden=true; },5000); }
+
+// El icono sale de la primera palabra que coincida. Para añadir: emoji y comienzos de palabra, sin acentos. Con punto al final, la palabra exacta.
+var ICONOS=[['🐶','perro pienso veterinari pasea'],['🐱','gato arena'],['🏊','piscina cloro depuradora ph.'],['🌿','rega riego planta jardin podar olivo cesped seto'],['🗑️','basura recicla contenedor'],
+  ['💊','pastilla medic farmacia receta'],['🩺','doctor cita dentista analitica'],['🚗','coche itv gasolina taller'],['🧺','lavadora ropa colada plancha tender sabanas'],['🧹','limpi barr aspira frega polvo'],['🍽️','cena comida cocina lavavajillas'],
+  ['🎁','regalo cumple navidad reyes'],['💶','pagar factura banco recibo impuesto seguro'],['📞','llama telefon'],['📦','paquete amazon correos devolver envio'],['🎒','cole. colegio mochila deberes'],['🔧','arregla repara cambiar bombilla grifo filtro caldera'],['🐾','mascota'],['🛒','compra super. pan. leche mercadona']];
+function icono(t){ var x=' '+llano(t).replace(/,/g,' ')+' ', i=ICONOS.filter(function(p){ return p[1].split(' ').some(function(k){ return x.indexOf(' '+k.replace('.',' '))>=0; }); })[0]; return i?i[0]:'📌'; }
+function fila(x,hecha,fija){
+  var d=nuevo(fija?'div':'label','fila'+(hecha?' hecha':'')), t=nuevo('div');
+  if(!fija){ var c=nuevo('input'); c.type='checkbox'; c.checked=hecha; c.onchange=function(){ marca(x,c,d); }; d.appendChild(c); }
+  t.appendChild(nuevo('b','',x.t)); t.appendChild(nuevo('small','',x.q)); d.appendChild(t); var i=nuevo('span','icono',icono(x.t)); i.setAttribute('aria-hidden','true'); d.appendChild(i); return d; }
+// Lo marcado se queda en su sitio hasta la siguiente lectura, para que la lista no salte bajo el dedo.
+function marca(x,c,d){ var si=c.checked; d.classList.toggle('hecha',si);
+  pide({id:x.id,t:x.t,hecha:si?'1':'0'},function(){},function(t){ c.checked=!si; d.classList.toggle('hecha',!si); releer=true; avisa('No se guardó «'+x.t+'». '+(t||'Ya no está en la hoja.')); }); }
+
+function grupo(padre,titulo,l,hecha,fija){ if(!l.length) return; if(titulo) padre.appendChild(nuevo('h2','',titulo));
+  var c=nuevo('div','caja'); l.forEach(function(x){ c.appendChild(fila(x,hecha,fija)); }); padre.appendChild(c); }
+function pinta(){ var z=$('listas'), abierto=z.querySelector('details'); abierto=abierto&&abierto.open; z.textContent='';
+  grupo(z,'Hoy',datos.lista.filter(function(x){ return x.hoy; }));
+  grupo(z,'Pendiente',datos.lista.filter(function(x){ return !x.hoy; }));
+  if(!datos.lista.length){ var n=nuevo('div','caja nada','Nada pendiente.'); n.style.marginTop='20px'; z.appendChild(n); }
+  grupo(z,'Otros días',datos.luego,false,true);
+  if(datos.hechas.length){ var d=nuevo('details'); d.open=abierto; d.appendChild(nuevo('summary','','Hechas ('+datos.hechas.length+')')); grupo(d,'',datos.hechas,true); z.appendChild(d); } }
+
+// Formulario
+var DIAS=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'], TODOS='todos los días', clave='', mandado='';
+function llano(x){ return x.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ,]/g,''); }
+function chip(padre,texto,al){ var b=nuevo('button','',texto); b.type='button'; b.onclick=al; padre.appendChild(b); return b; }
+function pulsa(b,si){ b.setAttribute('aria-pressed',si?'true':'false'); }
+var chips=[TODOS].concat(DIAS).map(function(d){ return {d:d,b:chip($('dias'),d.charAt(0).toUpperCase()+d.slice(1),function(){ elige(d); })}; });
+function tiene(d){ return llano($('cuando').value).indexOf(llano(d))>=0; }
+function elige(d){ var ya=tiene(d);
+  if(d===TODOS) $('cuando').value=ya?'':TODOS;
+  else $('cuando').value=DIAS.filter(function(x){ return x===d?!ya:tiene(x); }).join(', ');
+  repasa(); }
+function repasa(){ chips.forEach(function(c){ pulsa(c.b,tiene(c.d)); });
+  [].forEach.call($('gente').children,function(b){ pulsa(b,b.textContent===$('quien').value.trim()); }); }
+$('cuando').oninput=$('quien').oninput=repasa;
+function abre(si){ $('form').hidden=!si; $('ver').hidden=si; $('error').textContent=''; window.scrollTo(0,0); }
+$('nueva').onclick=function(){ $('aviso').hidden=true; $('form').reset(); $('gente').textContent=''; mandado='';
+  (datos&&datos.gente.length?datos.gente.slice(0,6):['Todos']).forEach(function(n){ chip($('gente'),n,function(){ $('quien').value=$('quien').value.trim()===n?'':n; repasa(); }); });
+  repasa(); abre(true); $('que').focus(); };
+$('cancela').onclick=function(){ abre(false); };
+$('form').onsubmit=function(ev){ ev.preventDefault(); if($('guarda').disabled) return;
+  var n={que:$('que').value.trim(),quien:$('quien').value.trim(),cuando:$('cuando').value.trim()}, igual=JSON.stringify(n);
+  if(!n.que){ $('error').textContent='Escribe qué hay que hacer.'; $('que').focus(); return; }
+  // La misma clave en un reintento evita que la tarea salga dos veces.
+  if(igual!==mandado){ mandado=igual; clave=Date.now()+'-'+Math.random(); }
+  n.clave=clave; $('error').textContent=''; $('guarda').disabled=$('cancela').disabled=true; $('guarda').textContent='Guardando…';
+  function listo(){ $('guarda').disabled=$('cancela').disabled=false; $('guarda').textContent='Guardar'; }
+  pide({nueva:n},function(r){ listo(); abre(false); pon(r); avisa(r.aviso); },function(t){ listo(); $('error').textContent=t||'No se pudo guardar. Inténtalo otra vez.'; }); };
+
+$('otra').onclick=lee;
+document.addEventListener('visibilitychange',function(){ if(CLAVE&&!document.hidden&&!ocupado) lee(); });
+
+// El enlace se recuerda por si el icono de la pantalla de inicio se abre sin la parte de #.
+function empieza(){ $('entrada').hidden=true; $('ver').hidden=false;
+  try{ var g=JSON.parse(saca('tablon')); if(g.clave===CLAVE&&g.dia===new Date().toDateString()){ datos=g.datos; pinta(); } }catch(_){}
+  lee(); }
+$('entrada').onsubmit=function(ev){ ev.preventDefault(); if(!entra($('enlace').value)){ $('noenlace').textContent='Ese no es el enlace del tablón. Cópialo entero del mensaje.'; return; }
+  guarda('enlace','#'+$('enlace').value.trim().split('#')[1]); location.hash=$('enlace').value.trim().split('#')[1]; empieza(); };
+if(entra(location.hash)){ guarda('enlace',location.hash); empieza(); } else if(entra(saca('enlace'))) empieza();
+else { $('ver').hidden=true; $('entrada').hidden=false; }

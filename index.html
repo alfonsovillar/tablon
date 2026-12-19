@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Tablón de casa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tablón">
+<meta name="theme-color" content="#f4f5f0" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121511" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icono.png"><link rel="icon" type="image/png" href="icono.png">
+<style>
+:root{color-scheme:light dark;--fondo:#f4f5f0;--caja:#fff;--tinta:#1d231c;--suave:#5c6659;--linea:#dde1d7;--verde:#2f6b3f;--sobre:#fff;--mal:#a3261b}
+@media (prefers-color-scheme:dark){:root{--fondo:#121511;--caja:#1e231d;--tinta:#eef1ea;--suave:#a5afa1;--linea:#343b32;--verde:#8ccb9a;--sobre:#10210f;--mal:#ffa396}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--fondo);-webkit-text-size-adjust:100%}
+body{margin:0 auto;max-width:560px;padding:calc(20px + env(safe-area-inset-top)) 16px 130px;font:17px/1.35 -apple-system,system-ui,sans-serif;color:var(--tinta);background:var(--fondo)}
+h1{margin:0;font-size:28px;line-height:1.2}
+h2,summary{margin:26px 4px 8px;font-size:16px;font-weight:600;color:var(--suave)}
+header{display:flex;align-items:center;justify-content:space-between}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:14px;padding:0 16px;background:none;cursor:pointer;touch-action:manipulation}
+.enlace{color:var(--verde);font-weight:600;margin-right:-12px}
+.fuerte{width:100%;min-height:56px;background:var(--verde);color:var(--sobre);font-weight:600;font-size:18px}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+.caja{background:var(--caja);border-radius:16px;overflow:hidden}
+.fila{display:flex;align-items:center;gap:14px;min-height:62px;padding:10px 16px}
+.fila+.fila{border-top:1px solid var(--linea)}
+label.fila{cursor:pointer;touch-action:manipulation}
+.fila input{flex:none;width:28px;height:28px;margin:0;accent-color:var(--verde)}
+.fila div{min-width:0;overflow-wrap:anywhere}
+.fila small{display:block;margin-top:2px;font-size:15px;color:var(--suave)}
+.icono{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;margin-left:auto;border-radius:12px;background:var(--fondo);font-size:23px;line-height:1}
+.hecha .icono{opacity:.45}
+h1 .icono{display:inline-flex;width:46px;height:46px;margin:0 12px 0 0;border-radius:14px;background:var(--verde);font-size:26px;vertical-align:middle}
+.hecha b{text-decoration:line-through;color:var(--suave)}
+.fila b{font-weight:500}
+.nada{padding:20px 16px;color:var(--suave)}
+summary{padding:12px 0;margin-bottom:0;cursor:pointer}
+#pie{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(24px + env(safe-area-inset-bottom));background:var(--fondo);border-top:1px solid var(--linea)}
+#pie button{display:block;max-width:528px;margin:0 auto}
+#aviso{position:fixed;left:16px;right:16px;bottom:116px;max-width:528px;margin:0 auto;padding:14px 16px;border-radius:14px;background:var(--tinta);color:var(--fondo);z-index:2}
+.mal{color:var(--mal)}
+#fallo{margin-top:16px;padding:12px 16px}
+form label.t{display:block;margin:22px 4px 8px;font-weight:600}
+form input{width:100%;min-height:52px;padding:0 14px;font-size:17px;border:1px solid var(--suave);border-radius:14px;background:var(--caja)}
+.nota{margin:8px 4px 0;font-size:15px;color:var(--suave)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--caja);border:1px solid var(--linea)}
+.chips button[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:var(--sobre)}
+#error{min-height:24px;margin:18px 4px 10px}
+</style></head><body>
+<main id="ver">
+<header><h1><span class="icono" aria-hidden="true">🏡</span>Tablón</h1><button class="enlace" id="otra">Actualizar</button></header>
+<div id="fallo" class="caja mal" role="alert" hidden></div>
+<div id="listas"><p class="nada">Abriendo el tablón…</p></div>
+<div id="pie"><button class="fuerte" id="nueva">Añadir tarea</button></div>
+</main>
+<form id="form" autocomplete="off" hidden>
+<header><h1>Nueva tarea</h1><button type="button" class="enlace" id="cancela">Cancelar</button></header>
+<label class="t" for="que">Qué</label><input id="que" maxlength="120" placeholder="Comprar pienso" enterkeyhint="done">
+<label class="t" for="quien">Quién</label><input id="quien" maxlength="40" placeholder="Sin asignar" autocapitalize="words" enterkeyhint="done"><div class="chips" id="gente"></div>
+<label class="t" for="cuando">Cuándo se repite</label><input id="cuando" maxlength="80" placeholder="Vacío si es para una sola vez" autocapitalize="none" enterkeyhint="done">
+<div class="chips" id="dias"></div><p class="nota">También vale «día 19», cada mes.</p>
+<p id="error" class="mal" role="alert"></p>
+<button class="fuerte" id="guarda">Guardar</button>
+</form>
+<form id="entrada" autocomplete="off" hidden>
+<h1><span class="icono" aria-hidden="true">🏡</span>Tablón</h1>
+<label class="t" for="enlace">Pega aquí el enlace del tablón</label><input id="enlace" inputmode="url" autocapitalize="none">
+<p id="noenlace" class="mal nota" role="alert"></p>
+<button class="fuerte">Abrir</button>
+</form>
+<div id="aviso" role="status" hidden></div>
+<script src="app.js"></script>
+</body></html>
