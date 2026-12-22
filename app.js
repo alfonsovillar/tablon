@@ -1,5 +1,6 @@
 // Tablón de casa. Aquí no hay datos: la dirección de la hoja y la clave van en el enlace, detrás de #, y esa parte no se envía a GitHub.
 // Los textos de las tareas se pintan siempre con textContent, nunca como HTML.
+var VERSION='1.1'; // súbela en cada cambio, y también en index.html (app.js?v=...), para que el iPhone no use la vieja
 var LOCAL=location.hostname==='127.0.0.1', API='', CLAVE='';
 function entra(t){ var x=/#([A-Za-z0-9_-]{20,200})[.]([0-9a-f]{64})$/.exec(t.trim()); if(!x) return false;
   API=LOCAL?'/exec':'https://script.google.com/macros/s/'+x[1]+'/exec'; CLAVE=x[2]; return true; }
@@ -40,7 +41,9 @@ function icono(t){ var x=' '+llano(t).replace(/,/g,' ')+' ', i=ICONOS.filter(fun
 function fila(x,hecha,fija){
   var d=nuevo(fija?'div':'label','fila'+(hecha?' hecha':'')), t=nuevo('div');
   if(!fija){ var c=nuevo('input'); c.type='checkbox'; c.checked=hecha; c.onchange=function(){ marca(x,c,d); }; d.appendChild(c); }
-  t.appendChild(nuevo('b','',x.t)); t.appendChild(nuevo('small','',x.q)); d.appendChild(t); var i=nuevo('span','icono',icono(x.t)); i.setAttribute('aria-hidden','true'); d.appendChild(i); return d; }
+  t.appendChild(nuevo('b','',x.t)); t.appendChild(nuevo('small','',x.q)); d.appendChild(t);
+  if(x.w!=null||x.c!=null){ var l=nuevo('button','lapiz','✎'); l.type='button'; l.setAttribute('aria-label','Editar «'+x.t+'»'); l.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); edita(x,hecha); }; d.appendChild(l); }
+  var i=nuevo('span','icono',icono(x.t)); i.setAttribute('aria-hidden','true'); d.appendChild(i); return d; }
 // Lo marcado se queda en su sitio hasta la siguiente lectura, para que la lista no salte bajo el dedo.
 function marca(x,c,d){ var si=c.checked; d.classList.toggle('hecha',si);
   pide({id:x.id,t:x.t,hecha:si?'1':'0'},function(){},function(t){ c.checked=!si; d.classList.toggle('hecha',!si); releer=true; avisa('No se guardó «'+x.t+'». '+(t||'Ya no está en la hoja.')); }); }
@@ -52,7 +55,29 @@ function pinta(){ var z=$('listas'), abierto=z.querySelector('details'); abierto
   grupo(z,'Pendiente',datos.lista.filter(function(x){ return !x.hoy; }));
   if(!datos.lista.length){ var n=nuevo('div','caja nada','Nada pendiente.'); n.style.marginTop='20px'; z.appendChild(n); }
   grupo(z,'Otros días',datos.luego,false,true);
-  if(datos.hechas.length){ var d=nuevo('details'); d.open=abierto; d.appendChild(nuevo('summary','','Hechas ('+datos.hechas.length+')')); grupo(d,'',datos.hechas,true); z.appendChild(d); } }
+  if(datos.hechas.length){ var d=nuevo('details'); d.open=abierto; d.appendChild(nuevo('summary','','Hechas ('+datos.hechas.length+')')); grupo(d,'',datos.hechas,true); z.appendChild(d); }
+  version(); }
+function version(){ $('version').textContent='Versión '+VERSION+(datos&&datos.version?' · hoja '+datos.version:''); }
+version();
+
+// Corregir una tarea ya puesta. Se manda solo lo que ha cambiado; la hoja lo comprueba todo antes de escribir.
+var editando=null, CAMPOS=[['que','eque','t'],['quien','equien','w'],['cuando','ecuando','c'],['alta','ealta','a'],['hecha','ehecha','h']];
+function edita(x,hecha){ var fijo=x.id.charAt(0)==='F'; editando={x:x,hecha:hecha,fijo:fijo};
+  CAMPOS.forEach(function(c){ $(c[1]).value=x[c[2]]||''; });
+  $('cajaquien').hidden=x.w==null; $('cajacuando').hidden=!fijo; $('cajafechas').hidden=x.a==null; $('cajahecha').hidden=!hecha;
+  $('egente').textContent=''; (datos.gente.length?datos.gente.slice(0,6):['Todos']).forEach(function(n){ chip($('egente'),n,function(){ $('equien').value=$('equien').value.trim()===n?'':n; }); });
+  $('erroredita').textContent=''; $('ver').hidden=true; $('formedita').hidden=false; window.scrollTo(0,0); }
+function cierraedita(){ $('formedita').hidden=true; $('ver').hidden=false; editando=null; }
+$('cancelaedita').onclick=cierraedita;
+$('formedita').onsubmit=function(ev){ ev.preventDefault(); if(!editando||$('guardaedita').disabled) return;
+  var x=editando.x, p={id:x.id,t:x.t}, algo=false;
+  CAMPOS.forEach(function(c){ if($(c[1]).closest('[hidden]')) return; var v=$(c[1]).value.trim(); if(v!==(x[c[2]]||'')){ p[c[0]]=v; algo=true; } });
+  if(!algo){ cierraedita(); return; }
+  if(p.que===''){ $('erroredita').textContent='Escribe qué hay que hacer.'; $('eque').focus(); return; }
+  function listo(){ $('guardaedita').disabled=$('cancelaedita').disabled=false; $('guardaedita').textContent='Guardar'; }
+  $('guardaedita').disabled=$('cancelaedita').disabled=true; $('guardaedita').textContent='Guardando…';
+  pide({edita:p},function(r){ listo(); cierraedita(); pon(r); avisa('Guardado.'); },
+    function(t){ listo(); $('erroredita').textContent=t||'No se pudo guardar. Puede que ya no esté en la hoja.'; }); };
 
 // Formulario
 var DIAS=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'], TODOS='todos los días', clave='', mandado='';

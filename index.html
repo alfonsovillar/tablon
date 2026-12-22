@@ -48,12 +48,16 @@ form input{width:100%;min-height:52px;padding:0 14px;font-size:17px;border:1px s
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chips button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--caja);border:1px solid var(--linea)}
 .chips button[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:var(--sobre)}
-#error{min-height:24px;margin:18px 4px 10px}
+#error,#erroredita{min-height:24px;margin:18px 4px 10px}
+.lapiz{flex:none;width:42px;min-height:42px;padding:0;margin-right:-8px;border-radius:12px;font-size:19px;color:var(--suave)}
+.fila .lapiz+.icono{margin-left:0}
+.version{margin:28px 4px 0;font-size:12px;color:var(--suave);text-align:center}
 </style></head><body>
 <main id="ver">
 <header><h1><span class="icono" aria-hidden="true">🏡</span>Tablón</h1><button class="enlace" id="otra">Actualizar</button></header>
 <div id="fallo" class="caja mal" role="alert" hidden></div>
 <div id="listas"><p class="nada">Abriendo el tablón…</p></div>
+<p class="version" id="version"></p>
 <div id="pie"><button class="fuerte" id="nueva">Añadir tarea</button></div>
 </main>
 <form id="form" autocomplete="off" hidden>
@@ -65,6 +69,18 @@ form input{width:100%;min-height:52px;padding:0 14px;font-size:17px;border:1px s
 <p id="error" class="mal" role="alert"></p>
 <button class="fuerte" id="guarda">Guardar</button>
 </form>
+<form id="formedita" autocomplete="off" hidden>
+<header><h1>Editar tarea</h1><button type="button" class="enlace" id="cancelaedita">Cancelar</button></header>
+<label class="t" for="eque">Qué</label><input id="eque" maxlength="120" enterkeyhint="done">
+<div id="cajaquien"><label class="t" for="equien">Quién</label><input id="equien" maxlength="40" placeholder="Sin asignar" autocapitalize="words" enterkeyhint="done"><div class="chips" id="egente"></div></div>
+<div id="cajacuando"><label class="t" for="ecuando">Cuándo se repite</label><input id="ecuando" maxlength="80" autocapitalize="none" enterkeyhint="done"><p class="nota">Por ejemplo: lunes y jueves, día 19 o todos los días.</p></div>
+<div id="cajafechas"><label class="t" for="ealta">Alta</label><input id="ealta" type="datetime-local">
+<div id="cajahecha"><label class="t" for="ehecha">Hecha el</label><input id="ehecha" type="datetime-local"></div>
+<p class="nota">Una fecha vacía se borra.</p></div>
+<p class="nota">Para borrar la tarea, en la hoja.</p>
+<p id="erroredita" class="mal" role="alert"></p>
+<button class="fuerte" id="guardaedita">Guardar</button>
+</form>
 <form id="entrada" autocomplete="off" hidden>
 <h1><span class="icono" aria-hidden="true">🏡</span>Tablón</h1>
 <label class="t" for="enlace">Pega aquí el enlace del tablón</label><input id="enlace" inputmode="url" autocapitalize="none">
@@ -72,5 +88,5 @@ form input{width:100%;min-height:52px;padding:0 14px;font-size:17px;border:1px s
 <button class="fuerte">Abrir</button>
 </form>
 <div id="aviso" role="status" hidden></div>
-<script src="app.js"></script>
+<script src="app.js?v=1.1"></script>
 </body></html>
