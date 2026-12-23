@@ -1,6 +1,6 @@
 {
-  "name": "Villa Jaleito",
-  "short_name": "Villa Jaleito",
+  "name": "Tablón de casa",
+  "short_name": "Tablón",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,11 +10,6 @@
     {
       "src": "icono.png",
       "sizes": "180x180",
-      "type": "image/png"
-    },
-    {
-      "src": "icono-512.png",
-      "sizes": "512x512",
       "type": "image/png"
     }
   ]

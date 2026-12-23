@@ -1,6 +1,6 @@
 // Tablón de casa. Aquí no hay datos: la dirección de la hoja y la clave van en el enlace, detrás de #, y esa parte no se envía a GitHub.
 // Los textos de las tareas se pintan siempre con textContent, nunca como HTML.
-var VERSION='1.5'; // súbela en cada cambio, y también en index.html (app.js?v=...), para que el iPhone no use la vieja
+var VERSION='1.5.1'; // súbela en cada cambio, y también en index.html (app.js?v=...), para que el iPhone no use la vieja
 var LOCAL=location.hostname==='127.0.0.1', API='', CLAVE='';
 function entra(t){ var x=/#([A-Za-z0-9_-]{20,200})[.]([0-9a-f]{64})$/.exec(t.trim()); if(!x) return false;
   API=LOCAL?'/exec':'https://script.google.com/macros/s/'+x[1]+'/exec'; CLAVE=x[2]; return true; }
@@ -57,8 +57,8 @@ function pinta(){ var z=$('listas'), abierto=z.querySelector('details'); abierto
   grupo(z,'Otros días',datos.luego,false,true);
   if(datos.hechas.length){ var d=nuevo('details'); d.open=abierto; d.appendChild(nuevo('summary','','Hechas ('+datos.hechas.length+')')); grupo(d,'',datos.hechas,true); z.appendChild(d); }
   version(); }
-function version(){ $('sub').textContent='Tablón de casa · '+new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric'});
-  $('version').textContent='Villa Jaleito · versión '+VERSION+(datos&&datos.version?' · hoja '+datos.version:''); estadoAvisos(); }
+function version(){ var d=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}); $('sub').textContent=d.charAt(0).toUpperCase()+d.slice(1);
+  $('version').textContent='Versión '+VERSION+(datos&&datos.version?' · hoja '+datos.version:''); estadoAvisos(); }
 
 // Avisos. En el iPhone solo funcionan con el Tablón añadido a la pantalla de inicio (iOS 16.4 o posterior) y abierto desde ese icono.
 // av: el final de la dirección de avisos de este móvil; va con cada envío para que la hoja no le avise de lo que hace él mismo.

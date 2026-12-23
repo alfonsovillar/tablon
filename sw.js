@@ -1,6 +1,6 @@
 // Avisos del tablón. El aviso llega vacío: aquí se pide a la hoja qué ha pasado y se enseña.
 // La dirección de la hoja y la clave las deja la app en IndexedDB; aquí no hay ninguna.
-var NOMBRE='Villa Jaleito';
+var NOMBRE='Tablón';
 self.addEventListener('install',function(){ self.skipWaiting(); });
 self.addEventListener('activate',function(e){ e.waitUntil(self.clients.claim()); });
 
