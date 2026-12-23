@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<title>Tablón de casa</title>
+<title>Villa Jaleito · Tablón</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tablón">
-<meta name="theme-color" content="#f4f5f0" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121511" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Villa Jaleito">
+<meta name="theme-color" content="#fbf5f1" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1a1311" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icono.png"><link rel="icon" type="image/png" href="icono.png">
 <style>
-:root{color-scheme:light dark;--fondo:#f4f5f0;--caja:#fff;--tinta:#1d231c;--suave:#5c6659;--linea:#dde1d7;--verde:#2f6b3f;--sobre:#fff;--mal:#a3261b;--franja:#e3eedf;--borde-franja:#b9d4b0}
-@media (prefers-color-scheme:dark){:root{--fondo:#121511;--caja:#1e231d;--tinta:#eef1ea;--suave:#a5afa1;--linea:#343b32;--verde:#8ccb9a;--sobre:#10210f;--mal:#ffa396;--franja:#1f3324;--borde-franja:#34513b}}
+/* Colores de Villa Jaleito, sacados del atardecer del icono. --verde es el color de acento (se llama así por la versión anterior). */
+:root{color-scheme:light dark;--fondo:#fbf5f1;--caja:#fff;--tinta:#2a1f1c;--suave:#7d6158;--linea:#f0e2da;--verde:#b94e28;--sobre:#fff;--mal:#a3261b;--franja:#fde6da;--borde-franja:#f3c2a8;--cabecera:#e3693f}
+@media (prefers-color-scheme:dark){:root{--fondo:#1a1311;--caja:#261c19;--tinta:#f6ece7;--suave:#bfa59b;--linea:#3d2d28;--verde:#f2996e;--sobre:#2a120a;--mal:#ffa396;--franja:#3a2219;--borde-franja:#5c3526;--cabecera:#8f3a1c}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:var(--fondo);-webkit-text-size-adjust:100%}
@@ -33,6 +34,13 @@ label.fila{cursor:pointer;touch-action:manipulation}
 .icono{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;margin-left:auto;border-radius:12px;background:var(--fondo);font-size:23px;line-height:1}
 .hecha .icono{opacity:.45}
 h1 .icono{display:inline-flex;width:46px;height:46px;margin:0 12px 0 0;border-radius:14px;background:var(--verde);font-size:26px;vertical-align:middle}
+.villa{gap:12px;margin:0 0 14px;padding:12px 8px 12px 12px;border-radius:18px;background:var(--cabecera);color:#fff}
+.villa .foto{flex:none;width:58px;height:58px;border-radius:14px;border:2px solid rgba(255,255,255,.85);object-fit:cover}
+.villa div{flex:1;min-width:0}
+.villa h1{font-size:25px;line-height:1.1}
+.villa p{margin:3px 0 0;font-size:14px;opacity:.95}
+.villa .enlace{color:#fff;margin-right:0;padding:0 10px}
+h1 .foto{width:46px;height:46px;margin:0 12px 0 0;border-radius:14px;vertical-align:middle;object-fit:cover}
 .hecha b{text-decoration:line-through;color:var(--suave)}
 .fila b{font-weight:500}
 .nada{padding:20px 16px;color:var(--suave)}
@@ -62,7 +70,7 @@ form input{width:100%;min-height:52px;padding:0 14px;font-size:17px;border:1px s
 .version{margin:28px 4px 0;font-size:12px;color:var(--suave);text-align:center}
 </style></head><body>
 <main id="ver">
-<header><h1><span class="icono" aria-hidden="true">🏡</span>Tablón</h1><button class="enlace" id="otra">Actualizar</button></header>
+<header class="villa"><img class="foto" src="icono.png" alt=""><div><h1>Villa Jaleito</h1><p id="sub">Tablón de casa</p></div><button class="enlace" id="otra">Actualizar</button></header>
 <div class="franja" id="franja" hidden><span class="campana" aria-hidden="true">🔔</span><p>Entérate cuando alguien añade o hace una tarea</p><button type="button" class="si" id="franjasi">Activar</button></div>
 <div id="fallo" class="caja mal" role="alert" hidden></div>
 <div id="listas"><p class="nada">Abriendo el tablón…</p></div>
@@ -92,11 +100,11 @@ form input{width:100%;min-height:52px;padding:0 14px;font-size:17px;border:1px s
 <button class="fuerte" id="guardaedita">Guardar</button>
 </form>
 <form id="entrada" autocomplete="off" hidden>
-<h1><span class="icono" aria-hidden="true">🏡</span>Tablón</h1>
+<h1><img class="foto" src="icono.png" alt="">Villa Jaleito</h1>
 <label class="t" for="enlace">Pega aquí el enlace del tablón</label><input id="enlace" inputmode="url" autocapitalize="none">
 <p id="noenlace" class="mal nota" role="alert"></p>
 <button class="fuerte">Abrir</button>
 </form>
 <div id="aviso" role="status" hidden></div>
-<script src="app.js?v=1.4.2"></script>
+<script src="app.js?v=1.5"></script>
 </body></html>

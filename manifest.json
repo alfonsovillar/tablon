@@ -1,10 +1,21 @@
 {
-  "name": "Tablón de casa",
-  "short_name": "Tablón",
+  "name": "Villa Jaleito",
+  "short_name": "Villa Jaleito",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f5f0",
-  "theme_color": "#f4f5f0",
-  "icons": [{ "src": "icono.png", "sizes": "180x180", "type": "image/png" }]
+  "background_color": "#fbf5f1",
+  "theme_color": "#e3693f",
+  "icons": [
+    {
+      "src": "icono.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
