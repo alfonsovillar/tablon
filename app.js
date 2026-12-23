@@ -1,6 +1,6 @@
 // Tablón de casa. Aquí no hay datos: la dirección de la hoja y la clave van en el enlace, detrás de #, y esa parte no se envía a GitHub.
 // Los textos de las tareas se pintan siempre con textContent, nunca como HTML.
-var VERSION='1.2'; // súbela en cada cambio, y también en index.html (app.js?v=...), para que el iPhone no use la vieja
+var VERSION='1.2.1'; // súbela en cada cambio, y también en index.html (app.js?v=...), para que el iPhone no use la vieja
 var LOCAL=location.hostname==='127.0.0.1', API='', CLAVE='';
 function entra(t){ var x=/#([A-Za-z0-9_-]{20,200})[.]([0-9a-f]{64})$/.exec(t.trim()); if(!x) return false;
   API=LOCAL?'/exec':'https://script.google.com/macros/s/'+x[1]+'/exec'; CLAVE=x[2]; return true; }
@@ -74,7 +74,7 @@ function estadoAvisos(){ var b=$('avisos'), n=$('avisosnota');
   if(Notification.permission==='denied'){ b.hidden=true; n.textContent='Los avisos están bloqueados en los ajustes de este móvil.'; return; }
   suscripcion().then(function(s){ guarda('av',s?s.endpoint.slice(-24):''); b.dataset.on=s?'1':''; b.textContent=s?'Quitar los avisos de este móvil':'🔔 Activar avisos'; b.hidden=false; n.textContent=s?'Avisos activados.':''; }); }
 function bytes(t){ var s=atob(t.replace(/-/g,'+').replace(/_/g,'/')), b=new Uint8Array(s.length); for(var i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return b; }
-function manda(p){ return new Promise(function(ok,mal){ pide(p,function(r){ pon(r); ok(); },function(t){ mal(new Error(t||'No hay conexión con la hoja.')); }); }); }
+function manda(p){ return new Promise(function(ok,mal){ pide(p,function(r){ pon(r); ok(r); },function(t){ mal(new Error(t||'No hay conexión con la hoja.')); }); }); }
 $('avisos').onclick=function(){ var b=$('avisos'); function fin(){ b.disabled=false; estadoAvisos(); } b.disabled=true;
   if(b.dataset.on){ suscripcion().then(function(s){ if(!s) return; var e=s.endpoint; return s.unsubscribe().then(function(){ guarda('av',''); return manda({baja:e}); }); })
     .then(function(){ avisa('Avisos quitados en este móvil.'); },function(e){ avisa(e.message); }).then(fin); return; }
@@ -84,7 +84,7 @@ $('avisos').onclick=function(){ var b=$('avisos'); function fin(){ b.disabled=fa
     return navigator.serviceWorker.ready; })
   .then(function(r){ return r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(datos.vapid)}); })
   .then(function(s){ guarda('av',s.endpoint.slice(-24)); return manda({suscribe:s.endpoint}).catch(function(e){ s.unsubscribe(); guarda('av',''); throw e; }); })
-  .then(function(){ avisa('Avisos activados. Ahora te llega uno de prueba.'); },function(e){ avisa(e.message||'No se pudieron activar los avisos.'); }).then(fin); };
+  .then(function(r){ avisa(r&&r.envio&&r.envio!=='ok'?'Activados, pero la prueba no salió: '+r.envio:'Avisos activados. Ahora te llega uno de prueba.'); },function(e){ avisa(e.message||'No se pudieron activar los avisos.'); }).then(fin); };
 version();
 
 // Corregir una tarea ya puesta. Se manda solo lo que ha cambiado; la hoja lo comprueba todo antes de escribir.
