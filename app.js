@@ -1,6 +1,6 @@
 // Tablón de casa. Aquí no hay datos: la dirección de la hoja y la clave van en el enlace, detrás de #, y esa parte no se envía a GitHub.
 // Los textos de las tareas se pintan siempre con textContent, nunca como HTML.
-var VERSION='1.3'; // súbela en cada cambio, y también en index.html (app.js?v=...), para que el iPhone no use la vieja
+var VERSION='1.4'; // súbela en cada cambio, y también en index.html (app.js?v=...), para que el iPhone no use la vieja
 var LOCAL=location.hostname==='127.0.0.1', API='', CLAVE='';
 function entra(t){ var x=/#([A-Za-z0-9_-]{20,200})[.]([0-9a-f]{64})$/.exec(t.trim()); if(!x) return false;
   API=LOCAL?'/exec':'https://script.google.com/macros/s/'+x[1]+'/exec'; CLAVE=x[2]; return true; }
@@ -73,11 +73,18 @@ function suscripcion(){ return navigator.serviceWorker.ready.then(function(r){ r
 function estadoAvisos(){ var b=$('avisos'), n=$('avisosnota'), f=$('franja');
   n.className='nota centro'; f.hidden=true;
   if(!PUEDE||IOS&&!INSTALADA){ b.hidden=true; n.textContent=IOS?'Para recibir avisos: Compartir › Añadir a pantalla de inicio, y abre el Tablón desde ese icono.':''; return; }
-  if(Notification.permission==='denied'){ b.hidden=true; n.textContent='Los avisos están bloqueados en los ajustes de este móvil.'; return; }
+  // Rechazados o apagados: el iPhone no deja volver a preguntar desde la app; solo se activan en Ajustes.
+  if(Notification.permission==='denied'){ b.hidden=true; n.textContent=IOS?'Avisos desactivados. Para activarlos: Ajustes › Notificaciones › Tablón › Permitir notificaciones, y vuelve aquí.':'Avisos desactivados en los ajustes de este navegador.'; return; }
   suscripcion().then(function(s){ guarda('av',s?s.endpoint.slice(-24):''); b.dataset.on=s?'1':'';
     b.textContent=s?'Quitar los avisos de este móvil':'🔔 Activar avisos'; b.className=s?'avisos quitar':'avisos'; b.hidden=false;
     n.textContent=s?'🔔 Avisos activados':''; n.className=s?'nota centro on':'nota centro';
-    f.hidden=!!s||Notification.permission!=='default'||saca('sinfranja')==='1'; }); }
+    f.hidden=!!s||Notification.permission!=='default'||saca('sinfranja')==='1';
+    renueva(s); }); }
+// Una vez al día, el móvil se vuelve a apuntar en la hoja sin aviso de prueba: si Apple lo dio de baja (p. ej. al apagar y encender los avisos en Ajustes), vuelve a recibirlos.
+function renueva(s){ var d=new Date().toDateString(); if(!s||Notification.permission!=='granted'||!CLAVE||saca('renovado')===d+s.endpoint.slice(-24)) return;
+  pide({renueva:s.endpoint},function(r){ if(r&&r.ok) guarda('renovado',d+s.endpoint.slice(-24)); },function(){}); }
+// Al volver de Ajustes, mirar de nuevo.
+document.addEventListener('visibilitychange',function(){ if(!document.hidden&&datos) estadoAvisos(); });
 $('franjasi').onclick=function(){ $('franja').hidden=true; $('avisos').onclick(); };
 $('franjano').onclick=function(){ guarda('sinfranja','1'); $('franja').hidden=true; };
 function bytes(t){ var s=atob(t.replace(/-/g,'+').replace(/_/g,'/')), b=new Uint8Array(s.length); for(var i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return b; }
