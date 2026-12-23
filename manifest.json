@@ -4,13 +4,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fbf5f1",
-  "theme_color": "#e3693f",
-  "icons": [
-    {
-      "src": "icono.png",
-      "sizes": "180x180",
-      "type": "image/png"
-    }
-  ]
+  "background_color": "#f4f5f0",
+  "theme_color": "#f4f5f0",
+  "icons": [{ "src": "icono.png", "sizes": "180x180", "type": "image/png" }]
 }
