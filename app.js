@@ -1,6 +1,6 @@
 // Tablón de casa. Aquí no hay datos: la dirección de la hoja y la clave van en el enlace, detrás de #, y esa parte no se envía a GitHub.
 // Los textos de las tareas se pintan siempre con textContent, nunca como HTML.
-var VERSION='1.2.1'; // súbela en cada cambio, y también en index.html (app.js?v=...), para que el iPhone no use la vieja
+var VERSION='1.3'; // súbela en cada cambio, y también en index.html (app.js?v=...), para que el iPhone no use la vieja
 var LOCAL=location.hostname==='127.0.0.1', API='', CLAVE='';
 function entra(t){ var x=/#([A-Za-z0-9_-]{20,200})[.]([0-9a-f]{64})$/.exec(t.trim()); if(!x) return false;
   API=LOCAL?'/exec':'https://script.google.com/macros/s/'+x[1]+'/exec'; CLAVE=x[2]; return true; }
@@ -69,10 +69,17 @@ function base(){ return new Promise(function(ok,mal){ var r=indexedDB.open('tabl
   r.onupgradeneeded=function(){ r.result.createObjectStore('cfg'); }; r.onsuccess=function(){ ok(r.result); }; r.onerror=function(){ mal(r.error); }; }); }
 function ponBase(k,v){ return base().then(function(d){ d.transaction('cfg','readwrite').objectStore('cfg').put(v,k); }).catch(function(){}); }
 function suscripcion(){ return navigator.serviceWorker.ready.then(function(r){ return r.pushManager.getSubscription(); }); }
-function estadoAvisos(){ var b=$('avisos'), n=$('avisosnota');
+// La franja de arriba sale solo si este móvil aún no ha decidido (ni permiso ni «No permitir») y nadie la ha cerrado con ✕.
+function estadoAvisos(){ var b=$('avisos'), n=$('avisosnota'), f=$('franja');
+  n.className='nota centro'; f.hidden=true;
   if(!PUEDE||IOS&&!INSTALADA){ b.hidden=true; n.textContent=IOS?'Para recibir avisos: Compartir › Añadir a pantalla de inicio, y abre el Tablón desde ese icono.':''; return; }
   if(Notification.permission==='denied'){ b.hidden=true; n.textContent='Los avisos están bloqueados en los ajustes de este móvil.'; return; }
-  suscripcion().then(function(s){ guarda('av',s?s.endpoint.slice(-24):''); b.dataset.on=s?'1':''; b.textContent=s?'Quitar los avisos de este móvil':'🔔 Activar avisos'; b.hidden=false; n.textContent=s?'Avisos activados.':''; }); }
+  suscripcion().then(function(s){ guarda('av',s?s.endpoint.slice(-24):''); b.dataset.on=s?'1':'';
+    b.textContent=s?'Quitar los avisos de este móvil':'🔔 Activar avisos'; b.className=s?'avisos quitar':'avisos'; b.hidden=false;
+    n.textContent=s?'🔔 Avisos activados':''; n.className=s?'nota centro on':'nota centro';
+    f.hidden=!!s||Notification.permission!=='default'||saca('sinfranja')==='1'; }); }
+$('franjasi').onclick=function(){ $('franja').hidden=true; $('avisos').onclick(); };
+$('franjano').onclick=function(){ guarda('sinfranja','1'); $('franja').hidden=true; };
 function bytes(t){ var s=atob(t.replace(/-/g,'+').replace(/_/g,'/')), b=new Uint8Array(s.length); for(var i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return b; }
 function manda(p){ return new Promise(function(ok,mal){ pide(p,function(r){ pon(r); ok(r); },function(t){ mal(new Error(t||'No hay conexión con la hoja.')); }); }); }
 $('avisos').onclick=function(){ var b=$('avisos'); function fin(){ b.disabled=false; estadoAvisos(); } b.disabled=true;
