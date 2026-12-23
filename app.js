@@ -1,6 +1,6 @@
 // Tablón de casa. Aquí no hay datos: la dirección de la hoja y la clave van en el enlace, detrás de #, y esa parte no se envía a GitHub.
 // Los textos de las tareas se pintan siempre con textContent, nunca como HTML.
-var VERSION='1.1'; // súbela en cada cambio, y también en index.html (app.js?v=...), para que el iPhone no use la vieja
+var VERSION='1.2'; // súbela en cada cambio, y también en index.html (app.js?v=...), para que el iPhone no use la vieja
 var LOCAL=location.hostname==='127.0.0.1', API='', CLAVE='';
 function entra(t){ var x=/#([A-Za-z0-9_-]{20,200})[.]([0-9a-f]{64})$/.exec(t.trim()); if(!x) return false;
   API=LOCAL?'/exec':'https://script.google.com/macros/s/'+x[1]+'/exec'; CLAVE=x[2]; return true; }
@@ -22,7 +22,7 @@ function sigue(){
     else { var t=er||r&&r.error||''; [m].concat(cola.splice(0)).forEach(function(x){ x.mal(t); }); }
     sigue(); }
   var reloj=setTimeout(function(){ acaba(null,'La hoja no responde. Mira la conexión e inténtalo otra vez.'); },30000);
-  fetch(API,{method:'POST',body:JSON.stringify(Object.assign({m:CLAVE},m.p))}).then(function(x){ return x.json(); })
+  fetch(API,{method:'POST',body:JSON.stringify(Object.assign({m:CLAVE,av:saca('av')},m.p))}).then(function(x){ return x.json(); })
     .then(function(r){ acaba(r); },function(){ acaba(null,'No hay conexión con la hoja. Inténtalo otra vez.'); });
 }
 function lee(){ $('otra').disabled=true;
@@ -57,7 +57,34 @@ function pinta(){ var z=$('listas'), abierto=z.querySelector('details'); abierto
   grupo(z,'Otros días',datos.luego,false,true);
   if(datos.hechas.length){ var d=nuevo('details'); d.open=abierto; d.appendChild(nuevo('summary','','Hechas ('+datos.hechas.length+')')); grupo(d,'',datos.hechas,true); z.appendChild(d); }
   version(); }
-function version(){ $('version').textContent='Versión '+VERSION+(datos&&datos.version?' · hoja '+datos.version:''); }
+function version(){ $('version').textContent='Versión '+VERSION+(datos&&datos.version?' · hoja '+datos.version:''); estadoAvisos(); }
+
+// Avisos. En el iPhone solo funcionan con el Tablón añadido a la pantalla de inicio (iOS 16.4 o posterior) y abierto desde ese icono.
+// av: el final de la dirección de avisos de este móvil; va con cada envío para que la hoja no le avise de lo que hace él mismo.
+var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var INSTALADA=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+var PUEDE='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+function base(){ return new Promise(function(ok,mal){ var r=indexedDB.open('tablon',1);
+  r.onupgradeneeded=function(){ r.result.createObjectStore('cfg'); }; r.onsuccess=function(){ ok(r.result); }; r.onerror=function(){ mal(r.error); }; }); }
+function ponBase(k,v){ return base().then(function(d){ d.transaction('cfg','readwrite').objectStore('cfg').put(v,k); }).catch(function(){}); }
+function suscripcion(){ return navigator.serviceWorker.ready.then(function(r){ return r.pushManager.getSubscription(); }); }
+function estadoAvisos(){ var b=$('avisos'), n=$('avisosnota');
+  if(!PUEDE||IOS&&!INSTALADA){ b.hidden=true; n.textContent=IOS?'Para recibir avisos: Compartir › Añadir a pantalla de inicio, y abre el Tablón desde ese icono.':''; return; }
+  if(Notification.permission==='denied'){ b.hidden=true; n.textContent='Los avisos están bloqueados en los ajustes de este móvil.'; return; }
+  suscripcion().then(function(s){ guarda('av',s?s.endpoint.slice(-24):''); b.dataset.on=s?'1':''; b.textContent=s?'Quitar los avisos de este móvil':'🔔 Activar avisos'; b.hidden=false; n.textContent=s?'Avisos activados.':''; }); }
+function bytes(t){ var s=atob(t.replace(/-/g,'+').replace(/_/g,'/')), b=new Uint8Array(s.length); for(var i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return b; }
+function manda(p){ return new Promise(function(ok,mal){ pide(p,function(r){ pon(r); ok(); },function(t){ mal(new Error(t||'No hay conexión con la hoja.')); }); }); }
+$('avisos').onclick=function(){ var b=$('avisos'); function fin(){ b.disabled=false; estadoAvisos(); } b.disabled=true;
+  if(b.dataset.on){ suscripcion().then(function(s){ if(!s) return; var e=s.endpoint; return s.unsubscribe().then(function(){ guarda('av',''); return manda({baja:e}); }); })
+    .then(function(){ avisa('Avisos quitados en este móvil.'); },function(e){ avisa(e.message); }).then(fin); return; }
+  // El permiso se pide nada más tocar: el iPhone solo lo deja así.
+  Notification.requestPermission().then(function(p){ if(p!=='granted') throw new Error('Sin permiso, no pueden llegar avisos.');
+    if(!datos||!datos.vapid) throw new Error('Actualiza el tablón e inténtalo otra vez.');
+    return navigator.serviceWorker.ready; })
+  .then(function(r){ return r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(datos.vapid)}); })
+  .then(function(s){ guarda('av',s.endpoint.slice(-24)); return manda({suscribe:s.endpoint}).catch(function(e){ s.unsubscribe(); guarda('av',''); throw e; }); })
+  .then(function(){ avisa('Avisos activados. Ahora te llega uno de prueba.'); },function(e){ avisa(e.message||'No se pudieron activar los avisos.'); }).then(fin); };
 version();
 
 // Corregir una tarea ya puesta. Se manda solo lo que ha cambiado; la hoja lo comprueba todo antes de escribir.
@@ -111,7 +138,7 @@ $('otra').onclick=lee;
 document.addEventListener('visibilitychange',function(){ if(CLAVE&&!document.hidden&&!ocupado) lee(); });
 
 // El enlace se recuerda por si el icono de la pantalla de inicio se abre sin la parte de #.
-function empieza(){ $('entrada').hidden=true; $('ver').hidden=false;
+function empieza(){ $('entrada').hidden=true; $('ver').hidden=false; ponBase('api',new URL(API,location.href).href); ponBase('clave',CLAVE);
   try{ var g=JSON.parse(saca('tablon')); if(g.clave===CLAVE&&g.dia===new Date().toDateString()){ datos=g.datos; pinta(); } }catch(_){}
   lee(); }
 $('entrada').onsubmit=function(ev){ ev.preventDefault(); if(!entra($('enlace').value)){ $('noenlace').textContent='Ese no es el enlace del tablón. Cópialo entero del mensaje.'; return; }

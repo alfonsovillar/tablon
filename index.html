@@ -2,11 +2,11 @@
 <html lang="es"><head><meta charset="utf-8">
 <title>Tablón de casa</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tablón">
 <meta name="theme-color" content="#f4f5f0" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121511" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="icono.png"><link rel="icon" type="image/png" href="icono.png">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icono.png"><link rel="icon" type="image/png" href="icono.png">
 <style>
 :root{color-scheme:light dark;--fondo:#f4f5f0;--caja:#fff;--tinta:#1d231c;--suave:#5c6659;--linea:#dde1d7;--verde:#2f6b3f;--sobre:#fff;--mal:#a3261b}
 @media (prefers-color-scheme:dark){:root{--fondo:#121511;--caja:#1e231d;--tinta:#eef1ea;--suave:#a5afa1;--linea:#343b32;--verde:#8ccb9a;--sobre:#10210f;--mal:#ffa396}}
@@ -51,6 +51,8 @@ form input{width:100%;min-height:52px;padding:0 14px;font-size:17px;border:1px s
 #error,#erroredita{min-height:24px;margin:18px 4px 10px}
 .lapiz{flex:none;width:42px;min-height:42px;padding:0;margin-right:-8px;border-radius:12px;font-size:19px;color:var(--suave)}
 .fila .lapiz+.icono{margin-left:0}
+.avisos{display:block;margin:6px auto 0;min-height:44px;color:var(--verde);font-weight:600;font-size:15px}
+.centro{text-align:center;font-size:13px}
 .version{margin:28px 4px 0;font-size:12px;color:var(--suave);text-align:center}
 </style></head><body>
 <main id="ver">
@@ -58,6 +60,7 @@ form input{width:100%;min-height:52px;padding:0 14px;font-size:17px;border:1px s
 <div id="fallo" class="caja mal" role="alert" hidden></div>
 <div id="listas"><p class="nada">Abriendo el tablón…</p></div>
 <p class="version" id="version"></p>
+<button type="button" class="avisos" id="avisos" hidden></button><p class="nota centro" id="avisosnota"></p>
 <div id="pie"><button class="fuerte" id="nueva">Añadir tarea</button></div>
 </main>
 <form id="form" autocomplete="off" hidden>
@@ -88,5 +91,5 @@ form input{width:100%;min-height:52px;padding:0 14px;font-size:17px;border:1px s
 <button class="fuerte">Abrir</button>
 </form>
 <div id="aviso" role="status" hidden></div>
-<script src="app.js?v=1.1"></script>
+<script src="app.js?v=1.2"></script>
 </body></html>
